@@ -725,7 +725,7 @@
             <label class="mu">Al (data e ora)</label><input id="la" type="datetime-local">
             <input id="ln" placeholder="Note (facoltative)">
             <button class="s" onclick="permesso()">Invia richiesta</button>
-            ${st.permessi.map(p => `<div class="row mu" style="margin:8px 0 0"><span>${esc(p.tipologia)} · ${dt(p.dal)} → ${dt(p.al)}</span><span style="text-align:right">${p.stato}</span></div>`).join('')}
+            ${st.permessi.map(p => `<div class="row mu" style="margin:8px 0 0"><span>${esc(p.tipologia)} · ${dt(p.dal)} → ${dt(p.al)}<br>Richiesto il ${p.richiesta_il ? dtFull(p.richiesta_il) : '–'}</span><span style="text-align:right">${p.stato}</span></div>`).join('')}
           </div>
         </div>`;
     }
@@ -1256,7 +1256,7 @@
           if (created && created.id) {
             savedEmailsMap[created.id] = emailVal;
             localStorage.setItem(STORAGE_OP_EMAILS, JSON.stringify(savedEmailsMap));
-            await SB.from('lt_operatori').update({ email: emailVal }).eq('id', created.id).catch(() => {});
+            await SB.from('lt_operatori').update({ email: emailVal }).eq('id', created.id);
           }
         }
         toast('Operatore creato');
@@ -1321,7 +1321,7 @@
       const { error } = await SB.from('lt_operatori').update({ nome, codice, sede }).eq('id', id);
       if (error) return toast(error.message, 1);
       if (email) {
-        await SB.from('lt_operatori').update({ email }).eq('id', id).catch(() => {});
+        await SB.from('lt_operatori').update({ email }).eq('id', id);
       }
       $('#dlg').close();
       toast('Operatore aggiornato');
@@ -1382,7 +1382,7 @@
       if (!toEmail) return;
       savedEmailsMap[opId] = toEmail;
       localStorage.setItem(STORAGE_OP_EMAILS, JSON.stringify(savedEmailsMap));
-      await SB.from('lt_operatori').update({ email: toEmail }).eq('id', opId).catch(() => {});
+      await SB.from('lt_operatori').update({ email: toEmail }).eq('id', opId);
     }
 
     async function sendMailto(opId) {
@@ -1428,7 +1428,7 @@
     // TAB 3: PERMESSI E FERIE
     // =========================================================================
     async function tPerm() {
-      const { data } = await SB.from('lt_permessi').select('*,lt_operatori(nome)').order('dal', { ascending: false }).limit(150);
+      const { data } = await SB.from('lt_permessi').select('*,lt_operatori(nome)').order('richiesta_il', { ascending: false }).limit(150);
       const all = data || [];
       const nAtt = all.filter(x => x.stato === 'In attesa').length;
       const nApp = all.filter(x => x.stato === 'Approvata').length;
@@ -1449,6 +1449,7 @@
               <div>
                 <b>${esc(p.lt_operatori?.nome)}</b> · ${esc(p.tipologia)}
                 <div class="mu">${dt(p.dal)} → ${dt(p.al)}${p.note ? ' · ' + esc(p.note) : ''}</div>
+                <div class="mu">📅 Richiesta il <b>${p.richiesta_il ? dtFull(p.richiesta_il) : '–'}</b></div>
               </div>
               <div style="text-align:right">
                 ${p.stato === 'In attesa'
